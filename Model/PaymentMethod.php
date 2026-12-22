@@ -9,6 +9,8 @@ use Magento\Payment\Model\Method\Online\GatewayInterface;
 use Paycomet\Bankstore\ApiRest;
 use Paycomet\Payment\Observer\DataAssignObserver;
 use Magento\Framework\HTTP\PhpEnvironment\RemoteAddress;
+use Magento\Sales\Model\Order;
+
 
 class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod implements GatewayInterface
 {
@@ -281,7 +283,7 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
         $hash = $payment->getAdditionalInformation(DataAssignObserver::PAYCOMET_TOKENCARD);
         $jetToken = $payment->getAdditionalInformation(DataAssignObserver::PAYCOMET_JETTOKEN);
         // Pago mediante tarjeta tokenizada ----------------------------------------------------------
-        if (isset($hash) && $hash!="") {
+        if (isset($hash) && $hash != "") {
 
             // Verifiy Token Data
             $data = $this->_helper->getTokenData($payment);
@@ -292,13 +294,14 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
             $tokenUser = $data["tokenuser"];
             $tokenCardPayment = true;
 
-        // Fin Pago mediante tarjeta tokenizada ------------------------------------------------------
-        } if (isset($jetToken) && $jetToken!="") {
+            // Fin Pago mediante tarjeta tokenizada ------------------------------------------------------
+        }
+        if (isset($jetToken) && $jetToken != "") {
 
             $merchant_terminal  = trim($this->_helper->getConfigData('merchant_terminal'));
             $api_key            = trim($this->_helper->getEncryptedConfigData('api_key'));
 
-             // Uso de Rest
+            // Uso de Rest
             if ($api_key != "") {
                 try {
                     $apiRest = new ApiRest($api_key);
@@ -311,17 +314,16 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
                         2
                     );
                     $response = [];
-                    $response["DS_RESPONSE"] = ($tokenCard->errorCode > 0)? 0 : 1;
+                    $response["DS_RESPONSE"] = ($tokenCard->errorCode > 0) ? 0 : 1;
 
                     if ('' == $response['DS_RESPONSE'] || 0 == $response['DS_RESPONSE']) {
                         throw new \Magento\Framework\Exception\LocalizedException(__('jetToken card failed'));
                     }
 
-                    if ($response["DS_RESPONSE"]==1) {
+                    if ($response["DS_RESPONSE"] == 1) {
                         $response["DS_IDUSER"] = $tokenCard->idUser ?? 0;
                         $response["DS_TOKEN_USER"] = $tokenCard->tokenUser ?? '';
                     }
-
                 } catch (\Exception $e) {
                     throw new \Magento\Framework\Exception\LocalizedException(__('jetToken card failed'));
                 }
@@ -333,7 +335,6 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
             $tokenUser = $response["DS_TOKEN_USER"];
 
             $tokenCardPayment = true;
-
         }
 
         // Fin Pago mediante jetIFrame -------------------------------------------------------------------
@@ -342,7 +343,7 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
         if ($tokenCardPayment) {
 
             // Si es pago con Token o jetIframe guardamos los datos del token en el pedido
-            $order->setPaycometToken($idUser."|".$tokenUser);
+            $order->setPaycometToken($idUser . "|" . $tokenUser);
             $order->save();
         }
 
@@ -419,10 +420,10 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
                     $defered
                 );
                 $response = [];
-                $response["DS_RESPONSE"] = ($createPreauthorizationResponse->errorCode > 0)? 0 : 1;
+                $response["DS_RESPONSE"] = ($createPreauthorizationResponse->errorCode > 0) ? 0 : 1;
                 $response["DS_ERROR_ID"] = $createPreauthorizationResponse->errorCode;
 
-                if ($response["DS_RESPONSE"]==1) {
+                if ($response["DS_RESPONSE"] == 1) {
                     $response["DS_MERCHANT_AUTHCODE"] = $createPreauthorizationResponse->authCode ?? '';
                     $response["DS_MERCHANT_AMOUNT"] = $createPreauthorizationResponse->amount ?? 0;
                 }
@@ -434,12 +435,10 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
                     $payment->setAdditionalInformation("DS_CHALLENGE_URL", $response["DS_CHALLENGE_URL"]);
                     return $this;
                 }
-
             } catch (\Exception $e) {
                 $response["DS_RESPONSE"] = 0;
                 $response["DS_ERROR_ID"] = $createPreauthorizationResponse->errorCode;
             }
-
         } else {
             $this->_helper->logDebug(__("ERROR: PAYCOMET API KEY required"));
         }
@@ -517,19 +516,17 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
                         );
 
                         $response = [];
-                        $response["DS_RESPONSE"] = ($confirmPreautorization->errorCode > 0)? 0 : 1;
+                        $response["DS_RESPONSE"] = ($confirmPreautorization->errorCode > 0) ? 0 : 1;
                         $response["DS_ERROR_ID"] = $confirmPreautorization->errorCode;
 
-                        if ($response["DS_RESPONSE"]==1) {
+                        if ($response["DS_RESPONSE"] == 1) {
                             $response["DS_MERCHANT_AUTHCODE"] = $confirmPreautorization->authCode;
                             $response["DS_MERCHANT_AMOUNT"] = $confirmPreautorization->amount;
                         }
-
                     } catch (\Exception $e) {
                         $response["DS_RESPONSE"] = 0;
                         $response["DS_ERROR_ID"] = $confirmPreautorization->errorCode;
                     }
-
                 } else {
                     $this->_helper->logDebug(__("ERROR: PAYCOMET API KEY required"));
                 }
@@ -547,8 +544,8 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
                 }
 
                 $payment->setTransactionId($response['DS_MERCHANT_AUTHCODE'])
-                        ->setTransactionApproved(true)
-                        ->setParentTransactionId($payment->getAdditionalInformation($response['DS_MERCHANT_AUTHCODE']));
+                    ->setTransactionApproved(true)
+                    ->setParentTransactionId($payment->getAdditionalInformation($response['DS_MERCHANT_AUTHCODE']));
 
                 // Add Extra Data to Response
                 $errorDesc = $this->_helper->getErrorDesc($response['DS_ERROR_ID']);
@@ -603,9 +600,9 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
 
                         $response = [];
 
-                        $response["DS_RESPONSE"] = ($executePurchaseResponse->errorCode > 0)? 0 : 1;
+                        $response["DS_RESPONSE"] = ($executePurchaseResponse->errorCode > 0) ? 0 : 1;
                         $response["DS_ERROR_ID"] = $executePurchaseResponse->errorCode;
-                        if ($response["DS_RESPONSE"]==1) {
+                        if ($response["DS_RESPONSE"] == 1) {
                             $response["DS_MERCHANT_AUTHCODE"] = $executePurchaseResponse->authCode ?? '';
                             $response["DS_MERCHANT_AMOUNT"] = $executePurchaseResponse->amount ?? 0;
                         }
@@ -620,7 +617,6 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
                         $response["DS_RESPONSE"] = 0;
                         $response["DS_ERROR_ID"] = $executePurchaseResponse->errorCode;
                     }
-
                 } else {
                     $this->_helper->logDebug(__("ERROR: PAYCOMET API KEY required"));
                 }
@@ -743,7 +739,7 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
         $select = $connection->select()
             ->from(
                 ['token' => $resource->getTableName('paycomet_token')],
-                ['customer_id', 'iduser', 'tokenuser', 'hash', 'cc', 'brand' , 'expiry' , 'desc']
+                ['customer_id', 'iduser', 'tokenuser', 'hash', 'cc', 'brand', 'expiry', 'desc']
             )
             ->where('customer_id = ?', $this->_helper->getCustomerId())
             ->order('date DESC');
@@ -834,7 +830,7 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
         $Secure = 1;
 
         // 1 ->EXECUTE_PURCHASE : 3->CREATE_PREAUTORIZATION
-        $OPERATION = ($payment_action==PaymentAction::AUTHORIZE_CAPTURE)?1:3;
+        $OPERATION = ($payment_action == PaymentAction::AUTHORIZE_CAPTURE) ? 1 : 3;
 
         // DCC OPERATION
         if ($OPERATION == 1 && $dcc) {
@@ -865,7 +861,7 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
             ];
 
             // Si esta habiltiado el iframe no mostramos xpayx. Cada uno tendrá su opción de pago cuando estén disponibles.
-            if ($this->_helper->getConfigData('iframe_enabled') ) {
+            if ($this->_helper->getConfigData('iframe_enabled')) {
                 $paymentData['excludedXpays'] = ["all"];
             }
 
@@ -893,11 +889,10 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
                     $paymentData
                 );
 
-                if ($response->errorCode==0) {
+                if ($response->errorCode == 0) {
                     $response->URL_REDIRECT = $response->challengeUrl;
                 }
                 $response->DS_ERROR_ID = $response->errorCode;
-
             } catch (\Exception $e) {
                 $response["url"] = "";
                 $response["error"]  = $response->errorCode;
@@ -909,13 +904,13 @@ class PaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod impleme
             return $dataResponse;
         }
 
-        if ($response->DS_ERROR_ID==0) {
+        if ($response->DS_ERROR_ID == 0) {
             $dataResponse["url"] = $response->URL_REDIRECT;
             $dataResponse["error"]  = 0;
         } else {
             $dataResponse["url"] = "";
             $dataResponse["error"]  = $response->DS_ERROR_ID;
-            $this->_helper->logDebug("Error in " . $function_txt .": " . $response->DS_ERROR_ID);
+            $this->_helper->logDebug("Error in " . $function_txt . ": " . $response->DS_ERROR_ID);
         }
 
         return $dataResponse;
